@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>For Bebe ku</title>
+<style>
+  html,body{margin:0;min-height:100%;background:#000;color:#8d8791;font:13px monospace;text-align:center}
+  h1{font:italic 22px Georgia,serif;color:#d6e8ff;margin:14px 8px 0}
+  canvas{display:block;margin:auto;width:min(100vw,62vh);height:auto;cursor:pointer}
+  b{color:#eee;font-weight:normal}
+</style>
+</head>
+<body>
+<h1 id="title">For Bebe ku</h1>
+<div style="color:#f4dbe6;font:16px Georgia,serif">From Bebe mu, miss u</div>
+<canvas id="c" width="720" height="960" aria-label="Flower bouquet made of letters. Tap to bloom again."></canvas>
+<p>flowers <b id="n">0/10</b> &nbsp; letters <b id="l">0</b><br>tap to bloom again</p>
+<script>
+const WORD = "miss u ";               // letters that draw the bouquet
+
+const W = 120, H = 160, CELL = 6;
+const view = document.getElementById("c"), out = view.getContext("2d");
+const make = (w, h) => Object.assign(document.createElement("canvas"), {width:w, height:h});
+const art = make(W, H), g = art.getContext("2d", {willReadFrequently:true});   // tiny "painting"
+const cache = make(720, 960), c = cache.getContext("2d");                      // painting as letters
+
+const PINK=["#cfe6ff","#5b9be8","#1d3f7c"], GOLD=["#d4fbff","#4cc3dc","#135a70"],
+      LILAC=["#dcdcff","#7f86e0","#2e327c"], CORAL=["#a9c4ff","#3d64d8","#142466"],
+      CREAM=["#ffffff","#cfe0f2","#6c7f99"];   // all blue shades now
+// type, x, y, size: listed back to front
+const FLOWERS = [["rose",60,25,1.1],["lily",37,35,1.1],["sun",76,40,.95],["peony",23,58,1],
+  ["lily",100,58,1],["rose",35,67,1],["hydra",86,72,1.1],["peony",59,59,1.55],
+  ["hydra",43,89,1.15],["rose",73,91,1.15]];
+const BLOSSOMS = [[18,70],[24,80],[104,70],[97,84],[34,90],[87,94],[45,104],[76,105],[54,30],[80,62]];
+
+function shape(colors, draw, x0, y0, x1, y1) {
+  const f = g.createLinearGradient(x0, y0, x1, y1);
+  colors.forEach((col, i) => f.addColorStop(i / (colors.length - 1), col));
+  g.fillStyle = f; g.beginPath(); draw(); g.fill();
+}
+
+function sunflower(x, y, size, k) {
+  if (k <= 0) return;
+  g.save(); g.translate(x, y); g.scale(k * size, k * size);
+  [[0, 19, ["#b96f0a","#f2ab12"]], [.5, 16, ["#f59f0a","#ffe25a"]]].forEach(([turn, len, col]) => {
+    for (let p = 0; p < 13; p++) {
+      g.save(); g.rotate((p + turn) * Math.PI * 2 / 13);
+      shape(col, () => { g.moveTo(5,0); g.quadraticCurveTo(11,-5, len,0); g.quadraticCurveTo(11,5, 5,0); }, 5, 0, len, 0);
+      g.restore();
+    }
+  });
+  shape(["#a8672c","#5a3214","#2a1606"], () => g.arc(0, 0, 8, 0, 7), -6, -6, 6, 6);
+  g.fillStyle = "#c98a3c";
+  for (let i = 1; i < 22; i++)     // seed spiral
+    g.fillRect(Math.cos(i * 2.4) * Math.sqrt(i) * 1.5, Math.sin(i * 2.4) * Math.sqrt(i) * 1.5, 1, 1);
+  g.restore();
+}
+
+function dot(x, y, r, col) {
+  shape(col, () => g.arc(x, y, r, 0, 7), x - r, y - r, x + r, y + r);
+}
+function bloom(type, x, y, size, k) {
+  if (k <= 0) return;
+  if (type === "sun") return sunflower(x, y, size, k);
+  g.save(); g.translate(x, y); g.scale(k * size, k * size);
+  if (type === "rose" || type === "peony") {
+    const red = type === "rose";
+    const col = red ? ["#ff6b78","#b3182f","#4f0714"] : ["#ffe0e8","#e592a9","#8d4258"];
+    dot(0, 0, 14, col);
+    for (let i = 0; i < 16; i++) {          // curled petals spiralling inward
+      const r = 12 - i * .7, a = i * 2.4;
+      dot(Math.cos(a) * r * .35, Math.sin(a) * r * .35, r, col);
+      g.strokeStyle = red ? "#5c0a18" : "#a9566d"; g.lineWidth = .9;
+      g.beginPath(); g.arc(Math.cos(a) * r * .35, Math.sin(a) * r * .35, r, a - 1.1, a + 1.1); g.stroke();
+    }
+  } else if (type === "lily") {
+    for (let p = 0; p < 6; p++) {
+      g.save(); g.rotate(p * Math.PI / 3 + (p % 2) * .1);
+      shape(["#b9c49a","#ffffff","#e4e0d3"], () => { g.moveTo(0,0); g.quadraticCurveTo(9,-9, 19,0); g.quadraticCurveTo(9,9, 0,0); }, 0, 0, 19, 0);
+      g.restore();
+    }
+    for (let p = 0; p < 5; p++) dot(Math.cos(p * 1.26) * 6, Math.sin(p * 1.26) * 6, 1.3, ["#c4562f","#7a2a14"]);
+  } else {                                  // hydrangea: a ball of small blooms
+    for (let i = 0; i < 60; i++) {
+      const r = Math.sqrt(i / 60) * 13, a = i * 2.4;
+      const px = Math.cos(a) * r, py = Math.sin(a) * r;
+      dot(px, py, 3, (px + py < -4) ? ["#e3efff","#9dbcea"] : ["#a9c4ee","#52709f"]);
+      g.fillStyle = "#f4f8ff"; g.fillRect(px - .5, py - .5, 1, 1);
+    }
+  }
+  g.restore();
+}
+
+function paint(t) {
+  g.clearRect(0, 0, W, H);
+  // back paper
+  shape(["#8c9ab3","#5a667d","#343c4e"], () => {
+    g.moveTo(60,140); g.lineTo(6,50); g.lineTo(28,44); g.lineTo(44,22);
+    g.lineTo(84,20); g.lineTo(96,42); g.lineTo(116,48);
+  }, 0, 20, 120, 130);
+  // stems and leaves
+  g.lineWidth = 2; g.strokeStyle = "#4f8a55";
+  FLOWERS.forEach(([, x, y]) => { g.beginPath(); g.moveTo(x, y + 8); g.quadraticCurveTo(x, 95, 60, 126); g.stroke(); });
+  [[14,62],[108,62],[30,98],[92,100]].forEach(([x, y]) => shape(["#86b97a","#1f4a2b"], () => {
+    g.moveTo(60,122); g.quadraticCurveTo(x - 6, y + 20, x, y); g.quadraticCurveTo(x + 10, y + 16, 60,122);
+  }, x, y, 60, 122));
+
+  FLOWERS.forEach(([type, x, y, size], i) =>
+    bloom(type, x, y, size, 1 - (1 - Math.min(1, Math.max(0, (t - i * 0.3) / 1.1))) ** 3));
+  if (t > 2.5) [[50,45],[46,48],[74,24],[79,27]].forEach(([x, y]) => {   // lavender
+    g.fillStyle = "#4f8a55"; g.fillRect(x, y, 1, 14);
+    for (let j = 0; j < 6; j++) dot(x + (j % 2 ? 1.6 : -.6), y - j * 2, 1.8, ["#c8aef0","#6a48a8"]);
+  });
+
+  if (t > 2) BLOSSOMS.forEach(([x, y]) => {
+    [[0,0],[5,3],[-3,5]].forEach(([dx, dy]) => {
+      for (let p = 0; p < 5; p++)
+        shape(["#fff","#b9b5c4"], () => g.arc(x+dx+Math.cos(p*1.26)*2, y+dy+Math.sin(p*1.26)*2, 1.7, 0, 7), x, y-3, x, y+9);
+      g.fillStyle = "#e8b84a"; g.fillRect(x+dx-.5, y+dy-.5, 1.4, 1.4);
+    });
+  });
+
+  // front paper, folded in two
+  shape(["#8593ab","#444f66"], () => { g.moveTo(10,66); g.lineTo(60,108); g.lineTo(58,138); }, 10, 66, 60, 138);
+  shape(["#6b748a","#1d212b"], () => { g.moveTo(111,65); g.lineTo(60,108); g.lineTo(62,138); }, 60, 138, 111, 65);
+  // handle and bow
+  shape(["#8c9ab3","#59657c","#2c3446"], () => { g.moveTo(54,126); g.lineTo(66,126); g.lineTo(63,155); g.lineTo(50,152); }, 50, 126, 68, 150);
+  [[-1,"#46587a"],[1,"#31405e"]].forEach(([s, col]) => shape([col,"#1a2338"], () => {
+    g.moveTo(60,128); g.bezierCurveTo(60+s*18,114, 60+s*20,138, 60,131);
+  }, 60, 118, 60+s*16, 136));
+}
+
+function toLetters() {
+  const d = g.getImageData(0, 0, W, H).data;
+  c.clearRect(0, 0, 720, 960);
+  c.font = "bold 8px monospace"; c.textBaseline = "top";
+  let n = 0;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = (y * W + x) * 4;
+    if (d[i+3] < 90) continue;
+    const rgb = `${d[i]},${d[i+1]},${d[i+2]}`;
+    c.fillStyle = `rgba(${rgb},.45)`; c.fillRect(x*CELL, y*CELL, CELL, CELL);
+    c.fillStyle = `rgb(${rgb})`;      c.fillText(WORD[n++ % WORD.length], x*CELL, y*CELL);
+  }
+  document.getElementById("l").textContent = n.toLocaleString();
+}
+
+const petals = Array.from({length:18}, () => ({x:Math.random()*720, d:Math.random()*9, v:90+Math.random()*80}));
+let start = performance.now(), done = false;
+view.onclick = () => { start = performance.now(); done = false; };
+
+function frame(now) {
+  const t = Math.max(0, (now - start) / 1000);
+  if (!done) {
+    paint(t); toLetters();
+    done = t > 4.5;
+    document.getElementById("n").textContent = Math.min(10, Math.floor(t / 0.3)) + "/10";
+  }
+  out.clearRect(0, 0, 720, 960);
+  out.shadowColor = "rgba(255,220,235,.25)"; out.shadowBlur = 24;
+  out.drawImage(cache, 0, 0);
+  out.shadowBlur = 0;
+  out.font = "20px monospace"; out.fillStyle = "#8d8791"; out.textAlign = "right";
+  out.fillText("t " + t.toFixed(2) + "s", 700, 36);
+  out.fillStyle = "#f0a8b8";
+  petals.forEach(p => {
+    const life = (t + p.d) % 9, y = life * p.v, x = p.x + Math.sin(life * 2) * 24;
+    if (y < 930) { out.fillRect(x, y, 6, 12); out.fillRect(x + 6, y + 6, 6, 6); }
+    else if (y < 990) {                      // splash on landing
+      const s = (y - 930) / 60;
+      out.globalAlpha = 1 - s;
+      [-24,-12,12,24].forEach(k => out.fillRect(x + k*s, 930 - 30*s*(1-s), 5, 5));
+      out.globalAlpha = 1;
+    }
+  });
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
